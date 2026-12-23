@@ -4,10 +4,9 @@ defmodule SharedRoutines.Tasks do
 
   Read/write functions take a `%Scope{}` and only ever touch the scope's
   household, so cross-household access is structurally impossible. Completion
-  status is stored on the occurrence (`completed_at`, `completed_by_id`). In the
-  current slice a task is created with one eager occurrence; the single-invariant
-  reconcile loop comes later. See architecture/stages.md and
-  architecture/scheduling.md.
+  status is stored on the occurrence (`completed_at`, `completed_by_id`). A task
+  is created with its first occurrence; the reconcile loop generates the rest.
+  See architecture/scheduling.md.
   """
 
   import Ecto.Query, warn: false
@@ -49,7 +48,7 @@ defmodule SharedRoutines.Tasks do
   Creates a task in the scope's current household and eagerly generates its
   current occurrence, with `due_at`/`expires_at` computed in the household
   timezone (see architecture/scheduling.md), so an execute has something to act
-  on before the reconcile loop exists.
+  on before the next reconcile tick.
   """
   def create_task(%Scope{household: %Household{} = household}, attrs) do
     Repo.transaction(fn ->
@@ -65,8 +64,8 @@ defmodule SharedRoutines.Tasks do
   end
 
   @doc """
-  Updates a task and ensures it still has one open occurrence (create/update
-  upserts the open occurrence; see architecture/scheduling.md). The task must
+  Updates a task and creates an occurrence if it has none. It does not
+  reschedule an existing one (see architecture/scheduling.md). The task must
   already have been loaded through a scope.
   """
   def update_task(%Scope{household: %Household{id: household_id}}, %Task{} = task, attrs) do
