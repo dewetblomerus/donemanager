@@ -16,10 +16,13 @@ defmodule SharedRoutines.Tasks do
   alias SharedRoutines.Accounts.User
   alias SharedRoutines.Households.Household
   alias SharedRoutines.Households.HouseholdMembership
+  alias SharedRoutines.Notifications.NotificationDelivery
   alias SharedRoutines.Repo
   alias SharedRoutines.Tasks.Task
   alias SharedRoutines.Tasks.TaskOccurrence
   alias SharedRoutines.Tasks.TaskStatus
+
+  @schedule_fields [:task_type, :due_time, :expiration_time, :cadence_weekdays, :interval_minutes]
 
   ## Tasks
 
@@ -64,20 +67,31 @@ defmodule SharedRoutines.Tasks do
   end
 
   @doc """
-  Updates a task and creates an occurrence if it has none. It does not
-  reschedule an existing one (see architecture/scheduling.md). The task must
-  already have been loaded through a scope.
+  Updates a task. If its schedule changed, the open occurrence is rescheduled to
+  match; resolved occurrences are never rewritten (see
+  architecture/scheduling.md). The task must already have been loaded through a
+  scope.
   """
-  def update_task(%Scope{household: %Household{id: household_id}}, %Task{} = task, attrs) do
-    if task.household_id == household_id do
-      with {:ok, task} <- task |> Task.changeset(attrs) |> Repo.update() do
-        current_or_create_occurrence(task)
-        {:ok, task}
-      end
-    else
-      {:error, :unauthorized}
-    end
+  def update_task(scope, task, attrs, now \\ DateTime.utc_now())
+
+  def update_task(
+        %Scope{household: %Household{id: household_id}},
+        %Task{household_id: household_id} = task,
+        attrs,
+        now
+      ) do
+    changeset = Task.changeset(task, attrs)
+    changed = Enum.filter(@schedule_fields, &Map.has_key?(changeset.changes, &1))
+
+    Repo.transaction(fn ->
+      task = changeset |> Repo.update() |> unwrap()
+      if changed != [], do: reschedule_open_occurrence(task, changed, now)
+      current_or_create_occurrence(task)
+      task
+    end)
   end
+
+  def update_task(_scope, _task, _attrs, _now), do: {:error, :unauthorized}
 
   def change_task(%Task{} = task \\ %Task{}, attrs \\ %{}), do: Task.changeset(task, attrs)
 
@@ -321,6 +335,47 @@ defmodule SharedRoutines.Tasks do
   end
 
   def complete_via_web(_scope, _task), do: {:error, :unauthorized}
+
+  defp reschedule_open_occurrence(%Task{} = task, changed, now) do
+    with %TaskOccurrence{} = occurrence <- current_occurrence(task),
+         false <- TaskOccurrence.resolved?(occurrence, now),
+         %{} = attrs <- rescheduled_attrs(task, occurrence, changed, now) do
+      updated = occurrence |> TaskOccurrence.changeset(attrs) |> Repo.update() |> unwrap()
+
+      # A reminder sent for the old time must not silence the new one.
+      if DateTime.compare(updated.due_at, occurrence.due_at) != :eq do
+        from(d in NotificationDelivery, where: d.task_occurrence_id == ^occurrence.id)
+        |> Repo.delete_all()
+      end
+    end
+  end
+
+  defp rescheduled_attrs(%Task{task_type: "scheduled"} = task, occurrence, _changed, now) do
+    resolved =
+      from(o in TaskOccurrence,
+        where: o.task_id == ^task.id and o.id != ^occurrence.id,
+        where: o.due_at > ^DateTime.add(now, -2, :day),
+        where: not is_nil(o.completed_at) or o.expires_at <= ^now
+      )
+      |> Repo.all()
+
+    TaskOccurrence.reschedule_attrs(task, task_timezone(task), occurrence, resolved, now)
+  end
+
+  defp rescheduled_attrs(%Task{task_type: "interval"} = task, occurrence, _changed, now) do
+    due_at =
+      case last_completed_occurrence(task) do
+        nil -> Enum.min([occurrence.due_at, now], DateTime)
+        last -> DateTime.add(last.completed_at, task.interval_minutes, :minute)
+      end
+
+    %{due_at: due_at, expires_at: nil}
+  end
+
+  # A running countdown is left alone; only a change into a timer resets it.
+  defp rescheduled_attrs(%Task{task_type: "timer"}, _occurrence, changed, now) do
+    if :task_type in changed, do: %{due_at: now, expires_at: nil}
+  end
 
   defp insert_occurrence(%Task{} = task, timezone) do
     task

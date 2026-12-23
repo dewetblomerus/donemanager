@@ -75,8 +75,16 @@ and not expired, notify every household member with a `pushover_user_key`.
 
 Oban was chosen over an in-process timer; see [decisions.md](decisions.md).
 
-## Known gap
+## Editing a task
 
-`update_task` does not recompute the open occurrence. After editing `due_time`,
-cadence, `expiration_time` or `interval_minutes`, the open occurrence keeps its
-old `due_at` and `expires_at`. Resolved occurrences should never be rewritten.
+Changing the type or schedule reschedules the open occurrence. Resolved ones are
+never rewritten.
+
+- `scheduled`: the first allowed date whose window is still open and was not
+  already resolved. A time already past is used only for the date the open
+  occurrence was already on.
+- `interval`: `interval_minutes` after the last completion, or due now if never
+  completed.
+- `timer`: a running countdown keeps its time.
+
+If the due time moves, reminders for that occurrence start over.

@@ -80,6 +80,31 @@ defmodule SharedRoutines.Tasks.TaskOccurrence do
   def next_schedule_attrs(%Task{} = task, timezone, _occurrence, now),
     do: schedule_attrs(task, timezone, now)
 
+  @doc """
+  New `due_at`/`expires_at` for a `scheduled` task's open occurrence after an
+  edit: the first allowed date whose window is still open and has not already
+  been resolved (`resolved` occurrences), so a finished slot is never repeated.
+  A slot already past due is kept only on the open occurrence's own date.
+  """
+  def reschedule_attrs(%Task{task_type: "scheduled"} = task, timezone, open, resolved, now) do
+    local_date = &DateTime.to_date(to_local(&1, timezone))
+    open_date = local_date.(open.due_at)
+    resolved_dates = MapSet.new(resolved, &local_date.(&1.due_at))
+
+    [open_date, local_date.(now)]
+    |> Enum.min(Date)
+    |> Stream.iterate(&Date.add(&1, 1))
+    |> Stream.filter(&(allowed_weekday?(task, &1) and not MapSet.member?(resolved_dates, &1)))
+    |> Enum.find_value(fn date ->
+      due_at = local_instant(date, task.due_time, timezone)
+      expires_at = local_instant(expires_date(task, date), task.expiration_time, timezone)
+      upcoming? = DateTime.compare(due_at, now) == :gt
+
+      if DateTime.compare(expires_at, now) == :gt and (upcoming? or date == open_date),
+        do: %{due_at: due_at, expires_at: expires_at}
+    end)
+  end
+
   defp next_due_date(task, %DateTime{} = local_now) do
     today = DateTime.to_date(local_now)
 
