@@ -49,8 +49,14 @@ if config_env() == :prod do
 
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
+  # DigitalOcean signs with its own CA, so system roots can't verify the database.
+  db_cacerts =
+    for {:Certificate, der, :not_encrypted} <-
+          :public_key.pem_decode(System.fetch_env!("DATABASE_CA_CERT")),
+        do: der
+
   config :done_manager, DoneManager.Repo,
-    ssl: [verify: :verify_none],
+    ssl: [cacerts: db_cacerts],
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     # For machines with several cores, consider starting multiple pools of `pool_size`
