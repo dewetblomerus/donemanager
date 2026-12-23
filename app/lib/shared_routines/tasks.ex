@@ -21,6 +21,7 @@ defmodule SharedRoutines.Tasks do
   alias SharedRoutines.Tasks.Task
   alias SharedRoutines.Tasks.TaskOccurrence
   alias SharedRoutines.Tasks.TaskStatus
+  alias SharedRoutines.Workers.ActivityNotificationWorker
 
   @schedule_fields [:task_type, :due_time, :expiration_time, :cadence_weekdays, :interval_minutes]
 
@@ -277,6 +278,7 @@ defmodule SharedRoutines.Tasks do
         |> unwrap()
         |> Repo.preload([:completed_by, task: :household])
 
+      notify_household(occurrence.task, user_id, "completed")
       {:completed, occurrence}
     end
   end
@@ -287,7 +289,10 @@ defmodule SharedRoutines.Tasks do
   Reloading an already-running timer is idempotent: it returns `:running` and
   does not extend the due time.
   """
-  def start_timer_occurrence(%TaskOccurrence{task: %Task{task_type: "timer"} = task} = occurrence) do
+  def start_timer_occurrence(
+        %TaskOccurrence{task: %Task{task_type: "timer"} = task} = occurrence,
+        user_id
+      ) do
     now = DateTime.utc_now()
 
     cond do
@@ -307,6 +312,7 @@ defmodule SharedRoutines.Tasks do
           |> unwrap()
           |> Repo.preload([:completed_by, task: :household])
 
+        notify_household(task, user_id, "timer_started")
         {:started, occurrence}
     end
   end
@@ -314,8 +320,16 @@ defmodule SharedRoutines.Tasks do
   @doc """
   Cancels a running timer occurrence by deleting it.
   """
-  def cancel_timer_occurrence(%TaskOccurrence{task: %Task{task_type: "timer"}} = occurrence) do
-    Repo.delete(occurrence)
+  def cancel_timer_occurrence(
+        %TaskOccurrence{task: %Task{task_type: "timer"} = task} = occurrence,
+        user_id
+      ) do
+    with {:ok, deleted} <- Repo.delete(occurrence) do
+      if not TaskOccurrence.done?(occurrence),
+        do: notify_household(task, user_id, "timer_cancelled")
+
+      {:ok, deleted}
+    end
   end
 
   @doc """
@@ -335,6 +349,13 @@ defmodule SharedRoutines.Tasks do
   end
 
   def complete_via_web(_scope, _task), do: {:error, :unauthorized}
+
+  # Enqueued so sending never slows a tap.
+  defp notify_household(%Task{} = task, actor_id, event) do
+    %{household_id: task.household_id, actor_id: actor_id, task_name: task.name, event: event}
+    |> ActivityNotificationWorker.new()
+    |> Oban.insert!()
+  end
 
   defp reschedule_open_occurrence(%Task{} = task, changed, now) do
     with %TaskOccurrence{} = occurrence <- current_occurrence(task),

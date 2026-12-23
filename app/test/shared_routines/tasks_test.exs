@@ -1,5 +1,6 @@
 defmodule SharedRoutines.TasksTest do
   use SharedRoutines.DataCase, async: true
+  use Oban.Testing, repo: SharedRoutines.Repo
 
   import SharedRoutines.HouseholdsFixtures
   import SharedRoutines.TasksFixtures
@@ -7,6 +8,7 @@ defmodule SharedRoutines.TasksTest do
 
   alias SharedRoutines.Tasks
   alias SharedRoutines.Tasks.TaskOccurrence
+  alias SharedRoutines.Workers.ActivityNotificationWorker
 
   describe "create_task/2" do
     test "creates the task and eagerly generates its current occurrence" do
@@ -318,11 +320,11 @@ defmodule SharedRoutines.TasksTest do
       task = task_fixture(scope, %{"task_type" => "timer", "interval_minutes" => 60})
       occurrence = task |> Tasks.current_occurrence() |> Repo.preload(task: :household)
 
-      assert {:started, started} = Tasks.start_timer_occurrence(occurrence)
+      assert {:started, started} = Tasks.start_timer_occurrence(occurrence, scope.user.id)
       refute Tasks.done?(started)
       assert DateTime.compare(started.due_at, DateTime.utc_now()) == :gt
 
-      assert {:running, running} = Tasks.start_timer_occurrence(started)
+      assert {:running, running} = Tasks.start_timer_occurrence(started, scope.user.id)
       assert DateTime.compare(running.due_at, started.due_at) == :eq
     end
 
@@ -340,12 +342,63 @@ defmodule SharedRoutines.TasksTest do
         |> Repo.update!()
         |> Repo.preload(task: :household)
 
-      assert {:completed, ^occurrence} = Tasks.start_timer_occurrence(occurrence)
+      assert {:completed, ^occurrence} = Tasks.start_timer_occurrence(occurrence, scope.user.id)
 
       fresh = Tasks.current_or_create_occurrence(task)
 
       assert fresh.id != occurrence.id
       refute Tasks.done?(fresh)
+    end
+  end
+
+  describe "activity notifications" do
+    test "a completion enqueues once" do
+      scope = owner_scope_fixture()
+      task = task_fixture(scope)
+      occurrence = Tasks.current_occurrence(task)
+
+      {:completed, done} = Tasks.complete_occurrence(occurrence, scope.user.id)
+      {:duplicate, _} = Tasks.complete_occurrence(done, scope.user.id)
+
+      assert [%{args: args}] = all_enqueued(worker: ActivityNotificationWorker)
+
+      assert args == %{
+               "household_id" => scope.household.id,
+               "actor_id" => scope.user.id,
+               "task_name" => task.name,
+               "event" => "completed"
+             }
+    end
+
+    test "timer start and cancel each enqueue once" do
+      scope = owner_scope_fixture()
+      task = task_fixture(scope, %{"task_type" => "timer", "interval_minutes" => 60})
+      occurrence = task |> Tasks.current_occurrence() |> Repo.preload(task: :household)
+
+      {:started, started} = Tasks.start_timer_occurrence(occurrence, scope.user.id)
+      {:running, _} = Tasks.start_timer_occurrence(started, scope.user.id)
+      {:ok, _} = Tasks.cancel_timer_occurrence(started, scope.user.id)
+
+      events =
+        for job <- all_enqueued(worker: ActivityNotificationWorker), do: job.args["event"]
+
+      assert Enum.sort(events) == ["timer_cancelled", "timer_started"]
+    end
+
+    test "deleting a completed timer occurrence enqueues nothing" do
+      scope = owner_scope_fixture()
+      task = task_fixture(scope, %{"task_type" => "timer", "interval_minutes" => 60})
+
+      occurrence =
+        task
+        |> Tasks.current_occurrence()
+        |> TaskOccurrence.changeset(%{completed_at: DateTime.utc_now()})
+        |> Repo.update!()
+        |> Repo.preload(task: :household)
+
+      {:ok, _} = Tasks.cancel_timer_occurrence(occurrence, scope.user.id)
+
+      refute_enqueued(worker: ActivityNotificationWorker)
     end
   end
 

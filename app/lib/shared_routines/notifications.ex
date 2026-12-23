@@ -37,6 +37,28 @@ defmodule SharedRoutines.Notifications do
     :ok
   end
 
+  @doc """
+  Silently (priority -1) tells household members, except the actor, that a chore
+  changed. `event` is `"completed"`, `"timer_started"` or `"timer_cancelled"`.
+  """
+  def send_activity(household_id, actor_id, task_name, event) do
+    actor = Repo.get!(User, actor_id)
+    message = activity_message(event, actor.display_name || actor.email, task_name)
+
+    for user <- recipients(household_id), user.id != actor_id do
+      # Failures are logged by Pushover.
+      Pushover.send_message(user.pushover_user_key, message, title: task_name, priority: -1)
+    end
+
+    :ok
+  end
+
+  defp activity_message("completed", actor, task), do: "#{actor} completed #{task}."
+  defp activity_message("timer_started", actor, task), do: "#{actor} started the #{task} timer."
+
+  defp activity_message("timer_cancelled", actor, task),
+    do: "#{actor} cancelled the #{task} timer."
+
   # Open (not completed), not expired, and past due — across all task types, so
   # timers re-enter here even though the generation loop skips them.
   defp due_occurrences(now) do

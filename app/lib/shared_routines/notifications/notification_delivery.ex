@@ -6,8 +6,8 @@ defmodule SharedRoutines.Notifications.NotificationDelivery do
   `last_sent_at`/`last_status`) rather than appending. Gating reminder cadence
   and per-recipient quiet hours reads this row. See architecture/scheduling.md.
 
-  `notification_type` is `"reminder"` today; `"completed"` is reserved for the
-  later silent done-confirmation.
+  `notification_type` is `"reminder"`. One-shot activity notifications are not
+  recorded.
   """
 
   use SharedRoutines.Schema
