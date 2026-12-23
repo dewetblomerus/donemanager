@@ -1,4 +1,4 @@
-defmodule DoneManager.Repo.Migrations.CreateNotificationDeliveries do
+defmodule SharedRoutines.Repo.Migrations.CreateNotificationDeliveries do
   use Ecto.Migration
 
   def change do

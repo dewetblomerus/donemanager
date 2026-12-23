@@ -1,4 +1,4 @@
-defmodule DoneManager.Repo.Migrations.AddObanJobsTable do
+defmodule SharedRoutines.Repo.Migrations.AddObanJobsTable do
   use Ecto.Migration
 
   def up, do: Oban.Migrations.up()

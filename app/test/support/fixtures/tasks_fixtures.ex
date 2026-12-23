@@ -1,8 +1,8 @@
-defmodule DoneManager.TasksFixtures do
+defmodule SharedRoutines.TasksFixtures do
   @moduledoc "Test fixtures for the Tasks context."
 
-  alias DoneManager.Accounts.Scope
-  alias DoneManager.Tasks
+  alias SharedRoutines.Accounts.Scope
+  alias SharedRoutines.Tasks
 
   @doc "Creates a task (with its eager occurrence) in the scope's household."
   def task_fixture(%Scope{} = scope, attrs \\ %{}) do

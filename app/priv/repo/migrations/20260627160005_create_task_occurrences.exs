@@ -1,4 +1,4 @@
-defmodule DoneManager.Repo.Migrations.CreateTaskOccurrences do
+defmodule SharedRoutines.Repo.Migrations.CreateTaskOccurrences do
   use Ecto.Migration
 
   def change do

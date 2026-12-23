@@ -1,4 +1,4 @@
-defmodule DoneManager.Repo.Migrations.CreateUsers do
+defmodule SharedRoutines.Repo.Migrations.CreateUsers do
   use Ecto.Migration
 
   def change do

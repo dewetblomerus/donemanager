@@ -12,12 +12,12 @@ import Config
 # If you use `mix release`, you need to explicitly enable the server
 # by passing the PHX_SERVER=true when you start it:
 #
-#     PHX_SERVER=true bin/done_manager start
+#     PHX_SERVER=true bin/shared_routines start
 #
 # Alternatively, you can use `mix phx.gen.release` to generate a `bin/server`
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
-  config :done_manager, DoneManagerWeb.Endpoint, server: true
+  config :shared_routines, SharedRoutinesWeb.Endpoint, server: true
 end
 
 # Auth0 client secret is always loaded from the environment, never committed.
@@ -26,19 +26,20 @@ if config_env() != :test do
     client_secret: System.fetch_env!("AUTH0_CLIENT_SECRET")
 end
 
-config :done_manager, DoneManagerWeb.Endpoint,
+config :shared_routines, SharedRoutinesWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
 if config_env() == :prod do
   # Encryption key for at-rest fields (e.g. users.pushover_user_key). A base64-encoded
   # 32-byte key; generate with `:crypto.strong_rand_bytes(32) |> Base.encode64()`.
   # The map shape supports zero-downtime rotation: add a new id, set :primary, re-encrypt.
-  config :done_manager, DoneManager.Encrypted,
+  config :shared_routines, SharedRoutines.Encrypted,
     keys: %{1 => Base.decode64!(System.fetch_env!("ENCRYPTION_KEY"))},
     primary: 1
 
   # Shared Pushover application API token.
-  config :done_manager, DoneManager.Pushover, app_token: System.fetch_env!("PUSHOVER_APP_TOKEN")
+  config :shared_routines, SharedRoutines.Pushover,
+    app_token: System.fetch_env!("PUSHOVER_APP_TOKEN")
 
   database_url =
     System.get_env("DATABASE_URL") ||
@@ -55,7 +56,7 @@ if config_env() == :prod do
           :public_key.pem_decode(System.fetch_env!("DATABASE_CA_CERT")),
         do: der
 
-  config :done_manager, DoneManager.Repo,
+  config :shared_routines, SharedRoutines.Repo,
     ssl: [cacerts: db_cacerts],
     url: database_url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
@@ -77,9 +78,9 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
-  config :done_manager, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
+  config :shared_routines, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
-  config :done_manager, DoneManagerWeb.Endpoint,
+  config :shared_routines, SharedRoutinesWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
       # Enable IPv6 and bind on all interfaces.
@@ -95,7 +96,7 @@ if config_env() == :prod do
   # To get SSL working, you will need to add the `https` key
   # to your endpoint configuration:
   #
-  #     config :done_manager, DoneManagerWeb.Endpoint,
+  #     config :shared_routines, SharedRoutinesWeb.Endpoint,
   #       https: [
   #         ...,
   #         port: 443,
@@ -117,7 +118,7 @@ if config_env() == :prod do
   # We also recommend setting `force_ssl` in your config/prod.exs,
   # ensuring no data is ever sent via http, always redirecting to https:
   #
-  #     config :done_manager, DoneManagerWeb.Endpoint,
+  #     config :shared_routines, SharedRoutinesWeb.Endpoint,
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
@@ -127,7 +128,7 @@ if config_env() == :prod do
   # In production you need to configure the mailer to use a different adapter.
   # Here is an example configuration for Mailgun:
   #
-  #     config :done_manager, DoneManager.Mailer,
+  #     config :shared_routines, SharedRoutines.Mailer,
   #       adapter: Swoosh.Adapters.Mailgun,
   #       api_key: System.get_env("MAILGUN_API_KEY"),
   #       domain: System.get_env("MAILGUN_DOMAIN")

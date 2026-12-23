@@ -1,2 +1,2 @@
 ExUnit.start()
-Ecto.Adapters.SQL.Sandbox.mode(DoneManager.Repo, :manual)
+Ecto.Adapters.SQL.Sandbox.mode(SharedRoutines.Repo, :manual)

@@ -1,9 +1,9 @@
-defmodule DoneManager.MixProject do
+defmodule SharedRoutines.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :done_manager,
+      app: :shared_routines,
       version: "0.1.0",
       elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -20,7 +20,7 @@ defmodule DoneManager.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {DoneManager.Application, []},
+      mod: {SharedRoutines.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -90,10 +90,10 @@ defmodule DoneManager.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind done_manager", "esbuild done_manager"],
+      "assets.build": ["compile", "tailwind shared_routines", "esbuild shared_routines"],
       "assets.deploy": [
-        "tailwind done_manager --minify",
-        "esbuild done_manager --minify",
+        "tailwind shared_routines --minify",
+        "esbuild shared_routines --minify",
         "phx.digest"
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]

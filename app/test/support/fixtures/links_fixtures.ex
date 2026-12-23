@@ -1,10 +1,10 @@
-defmodule DoneManager.LinksFixtures do
+defmodule SharedRoutines.LinksFixtures do
   @moduledoc "Test fixtures for the Links context."
 
-  alias DoneManager.Accounts.Scope
-  alias DoneManager.Links
-  alias DoneManager.Links.Link
-  alias DoneManager.Tasks.Task
+  alias SharedRoutines.Accounts.Scope
+  alias SharedRoutines.Links
+  alias SharedRoutines.Links.Link
+  alias SharedRoutines.Tasks.Task
 
   @doc "A link in the scope's household."
   def link_fixture(%Scope{} = scope, attrs \\ %{}) do

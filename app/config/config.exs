@@ -7,8 +7,8 @@
 # General application configuration
 import Config
 
-config :done_manager,
-  ecto_repos: [DoneManager.Repo],
+config :shared_routines,
+  ecto_repos: [SharedRoutines.Repo],
   generators: [timestamp_type: :utc_datetime_usec, binary_id: true]
 
 # IANA time zone data (pure Elixir, no runtime fetch) so UTC instants can be
@@ -18,29 +18,29 @@ config :elixir, :time_zone_database, Tz.TimeZoneDatabase
 # UUIDv7 primary/foreign keys, and `timestamptz` columns for all migrations.
 # Schema fields stay `:utc_datetime_usec` so Ecto enforces UTC with microsecond
 # precision. See architecture/database.md and architecture/decisions.md.
-config :done_manager, DoneManager.Repo,
+config :shared_routines, SharedRoutines.Repo,
   migration_primary_key: [type: :uuid],
   migration_foreign_key: [type: :uuid],
   migration_timestamps: [type: :timestamptz]
 
-config :done_manager, Oban,
-  repo: DoneManager.Repo,
+config :shared_routines, Oban,
+  repo: SharedRoutines.Repo,
   queues: [reconcile: 1],
   plugins: [
-    {Oban.Plugins.Cron, crontab: [{"* * * * *", DoneManager.Workers.TaskReconcileWorker}]}
+    {Oban.Plugins.Cron, crontab: [{"* * * * *", SharedRoutines.Workers.TaskReconcileWorker}]}
   ]
 
 # Phoenix Scopes: household isolation keyed on household_id (architecture/decisions.md).
-config :done_manager, :scopes,
+config :shared_routines, :scopes,
   user: [
     default: true,
-    module: DoneManager.Accounts.Scope,
+    module: SharedRoutines.Accounts.Scope,
     assign_key: :current_scope,
     access_path: [:household, :id],
     schema_key: :household_id,
     schema_type: :binary_id,
     schema_table: :households,
-    test_data_fixture: DoneManager.HouseholdsFixtures,
+    test_data_fixture: SharedRoutines.HouseholdsFixtures,
     test_setup_helper: :register_and_log_in_user
   ]
 
@@ -52,14 +52,14 @@ config :ueberauth, Ueberauth,
   ]
 
 # Configure the endpoint
-config :done_manager, DoneManagerWeb.Endpoint,
+config :shared_routines, SharedRoutinesWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: DoneManagerWeb.ErrorHTML, json: DoneManagerWeb.ErrorJSON],
+    formats: [html: SharedRoutinesWeb.ErrorHTML, json: SharedRoutinesWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: DoneManager.PubSub,
+  pubsub_server: SharedRoutines.PubSub,
   live_view: [signing_salt: "rM/JMQ+O"]
 
 # Configure LiveView
@@ -74,12 +74,12 @@ config :phoenix_live_view,
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.
-config :done_manager, DoneManager.Mailer, adapter: Swoosh.Adapters.Local
+config :shared_routines, SharedRoutines.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
-  done_manager: [
+  shared_routines: [
     args:
       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
@@ -89,7 +89,7 @@ config :esbuild,
 # Configure tailwind (the version is required)
 config :tailwind,
   version: "4.3.0",
-  done_manager: [
+  shared_routines: [
     args: ~w(
       --input=assets/css/app.css
       --output=priv/static/assets/css/app.css

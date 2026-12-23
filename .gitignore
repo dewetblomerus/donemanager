@@ -26,7 +26,7 @@ app/*.ez
 app/tmp/
 
 # Ignore package tarball (built via "mix hex.build").
-app/done_manager-*.tar
+app/shared_routines-*.tar
 
 # Ignore assets that are produced by build tools.
 app/priv/static/assets/
