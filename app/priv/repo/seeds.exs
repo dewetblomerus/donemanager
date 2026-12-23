@@ -5,18 +5,18 @@
 # Inside the script, you can read and write to any of your
 # repositories directly:
 #
-#     DoneManager.Repo.insert!(%DoneManager.SomeSchema{})
+#     SharedRoutines.Repo.insert!(%SharedRoutines.SomeSchema{})
 #
 # We recommend using the bang functions (`insert!`, `update!`
 # and so on) as they will fail if something goes wrong.
 
 import Ecto.Query
 
-alias DoneManager.Accounts.Scope
-alias DoneManager.Households.Household
-alias DoneManager.Repo
-alias DoneManager.Tasks
-alias DoneManager.Tasks.Task
+alias SharedRoutines.Accounts.Scope
+alias SharedRoutines.Households.Household
+alias SharedRoutines.Repo
+alias SharedRoutines.Tasks
+alias SharedRoutines.Tasks.Task
 
 household =
   Household

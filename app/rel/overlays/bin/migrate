@@ -2,4 +2,4 @@
 set -eu
 
 cd -P -- "$(dirname -- "$0")"
-exec ./done_manager eval DoneManager.Release.migrate
+exec ./shared_routines eval SharedRoutines.Release.migrate

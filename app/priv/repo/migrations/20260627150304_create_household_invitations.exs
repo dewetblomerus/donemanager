@@ -1,4 +1,4 @@
-defmodule DoneManager.Repo.Migrations.CreateHouseholdInvitations do
+defmodule SharedRoutines.Repo.Migrations.CreateHouseholdInvitations do
   use Ecto.Migration
 
   def change do

@@ -1,9 +1,9 @@
-defmodule DoneManager.AccountsFixtures do
+defmodule SharedRoutines.AccountsFixtures do
   @moduledoc "Test fixtures for the Accounts context."
 
-  alias DoneManager.Accounts.Scope
-  alias DoneManager.Accounts.User
-  alias DoneManager.Repo
+  alias SharedRoutines.Accounts.Scope
+  alias SharedRoutines.Accounts.User
+  alias SharedRoutines.Repo
 
   def unique_email, do: "user#{System.unique_integer([:positive])}@example.com"
 

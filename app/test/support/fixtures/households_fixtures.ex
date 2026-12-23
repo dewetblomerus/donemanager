@@ -1,10 +1,10 @@
-defmodule DoneManager.HouseholdsFixtures do
+defmodule SharedRoutines.HouseholdsFixtures do
   @moduledoc "Test fixtures for the Households context."
 
-  import DoneManager.AccountsFixtures
+  import SharedRoutines.AccountsFixtures
 
-  alias DoneManager.Accounts.Scope
-  alias DoneManager.Households
+  alias SharedRoutines.Accounts.Scope
+  alias SharedRoutines.Households
 
   @doc "Creates a household owned by the scope's user and returns the household."
   def household_fixture(%Scope{} = scope, attrs \\ %{}) do

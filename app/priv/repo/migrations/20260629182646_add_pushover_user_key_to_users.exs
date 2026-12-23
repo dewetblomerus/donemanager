@@ -1,4 +1,4 @@
-defmodule DoneManager.Repo.Migrations.AddPushoverUserKeyToUsers do
+defmodule SharedRoutines.Repo.Migrations.AddPushoverUserKeyToUsers do
   use Ecto.Migration
 
   def change do

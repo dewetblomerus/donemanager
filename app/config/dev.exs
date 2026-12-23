@@ -1,11 +1,11 @@
 import Config
 
 # Configure your database
-config :done_manager, DoneManager.Repo,
+config :shared_routines, SharedRoutines.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "done_manager_dev",
+  database: "shared_routines_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10
@@ -16,7 +16,7 @@ config :done_manager, DoneManager.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :done_manager, DoneManagerWeb.Endpoint,
+config :shared_routines, SharedRoutinesWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   http: [ip: {127, 0, 0, 1}],
@@ -25,8 +25,8 @@ config :done_manager, DoneManagerWeb.Endpoint,
   debug_errors: true,
   secret_key_base: "mnZJH++aDcsu+VmuPHQm44cpud0AigVBFCNzv6NWJpqfDTGLY+3PMgSRN2YbsHK6",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:done_manager, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:done_manager, ~w(--watch)]}
+    esbuild: {Esbuild, :install_and_run, [:shared_routines, ~w(--sourcemap=inline --watch)]},
+    tailwind: {Tailwind, :install_and_run, [:shared_routines, ~w(--watch)]}
   ]
 
 # ## SSL Support
@@ -53,7 +53,7 @@ config :done_manager, DoneManagerWeb.Endpoint,
 # different ports.
 
 # Reload browser tabs when matching files change.
-config :done_manager, DoneManagerWeb.Endpoint,
+config :shared_routines, SharedRoutinesWeb.Endpoint,
   live_reload: [
     web_console_logger: true,
     patterns: [
@@ -62,13 +62,13 @@ config :done_manager, DoneManagerWeb.Endpoint,
       # Gettext translations
       ~r"priv/gettext/.*\.po$"E,
       # Router, Controllers, LiveViews and LiveComponents
-      ~r"lib/done_manager_web/router\.ex$"E,
-      ~r"lib/done_manager_web/(controllers|live|components)/.*\.(ex|heex)$"E
+      ~r"lib/shared_routines_web/router\.ex$"E,
+      ~r"lib/shared_routines_web/(controllers|live|components)/.*\.(ex|heex)$"E
     ]
   ]
 
 # Enable dev routes for dashboard and mailbox
-config :done_manager, dev_routes: true
+config :shared_routines, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"
@@ -99,9 +99,9 @@ config :ueberauth, Ueberauth.Strategy.Auth0.OAuth,
   domain: "dewet-dev.us.auth0.com"
 
 # Fixed (non-secret) at-rest encryption key for local development.
-config :done_manager, DoneManager.Encrypted,
+config :shared_routines, SharedRoutines.Encrypted,
   keys: %{1 => Base.decode64!("WuS7INfHIIxsk8oXDjGZmWixHrgSIyBXi3Cxh+t1Wco=")},
   primary: 1
 
 # Pushover app token from the environment so you can send real test pushes locally.
-config :done_manager, DoneManager.Pushover, app_token: System.get_env("PUSHOVER_APP_TOKEN")
+config :shared_routines, SharedRoutines.Pushover, app_token: System.get_env("PUSHOVER_APP_TOKEN")

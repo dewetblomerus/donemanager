@@ -1,1 +1,1 @@
-call "%~dp0\done_manager" eval DoneManager.Release.migrate
+call "%~dp0\shared_routines" eval SharedRoutines.Release.migrate
