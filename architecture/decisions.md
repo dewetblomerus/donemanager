@@ -2,6 +2,10 @@
 
 Informal running log of choices and why. Newest first.
 
+## Activity notifications: silent, one-shot Oban job
+
+Completions and timer start/cancel notify other members at priority `-1`. Sent off the request path, no retries (avoids duplicates), no `notification_deliveries` row, so the reserved `"completed"` type is unused.
+
 ## Reminder notifications: per-user key, bounded-upsert deliveries, quiet hours soften
 
 The first send path is live: reminders when a task is due/overdue (the loop's "Remind" step). Decisions made building it:

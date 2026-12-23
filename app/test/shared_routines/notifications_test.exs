@@ -142,6 +142,36 @@ defmodule SharedRoutines.NotificationsTest do
     end
   end
 
+  describe "send_activity/4" do
+    test "silently notifies other members with a key, not the actor", %{scope: scope} do
+      member = add_member(scope)
+
+      {:ok, member} =
+        Accounts.update_user_settings(member, %{
+          display_name: "Sam",
+          pushover_user_key: "u-member"
+        })
+
+      add_member(scope)
+
+      for {event, message} <- [
+            {"completed", "Sam completed Laundry."},
+            {"timer_started", "Sam started the Laundry timer."},
+            {"timer_cancelled", "Sam cancelled the Laundry timer."}
+          ] do
+        assert :ok =
+                 Notifications.send_activity(scope.household.id, member.id, "Laundry", event)
+
+        assert_received {:pushover, params}
+        assert params["user"] == "u-owner"
+        assert params["title"] == "Laundry"
+        assert params["message"] == message
+        assert params["priority"] == "-1"
+        refute_received {:pushover, _}
+      end
+    end
+  end
+
   defp interval_task(scope) do
     task_fixture(scope, %{
       "name" => "Let the dog out",

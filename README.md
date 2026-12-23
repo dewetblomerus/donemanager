@@ -23,10 +23,7 @@ Current slice:
 - Let one person acknowledge a task so everyone knows it is handled.
 - If someone missed a notification, scanning the NFC tag before acting can immediately show that the task was already done, when, and by whom.
 - An Oban cron loop creates recurring occurrences and sends Pushover reminders when a task is due/overdue (quiet hours soften delivery).
-
-Planned:
-
-- Notify everyone when a task is completed.
+- Completions and timer start/cancel silently notify other household members.
 
 ## Layout
 

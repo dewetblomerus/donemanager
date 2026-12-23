@@ -1,5 +1,6 @@
 defmodule SharedRoutinesWeb.LinkFlowTest do
   use SharedRoutinesWeb.ConnCase, async: true
+  use Oban.Testing, repo: SharedRoutines.Repo
 
   import SharedRoutines.HouseholdsFixtures
   import SharedRoutines.LinksFixtures
@@ -95,6 +96,7 @@ defmodule SharedRoutinesWeb.LinkFlowTest do
       assert html =~ "bg-warning"
       refute html =~ "bg-success"
       refute Tasks.done?(Tasks.current_occurrence(task))
+      refute_enqueued(worker: SharedRoutines.Workers.ActivityNotificationWorker)
     end
 
     test "a bound timer link starts a countdown and shows the due time", %{conn: conn} do
@@ -176,7 +178,7 @@ defmodule SharedRoutinesWeb.LinkFlowTest do
       scope = owner_scope_fixture()
       task = task_fixture(scope, %{"task_type" => "timer", "interval_minutes" => 60})
       occurrence = task |> Tasks.current_occurrence() |> Repo.preload(task: :household)
-      {:started, occurrence} = Tasks.start_timer_occurrence(occurrence)
+      {:started, occurrence} = Tasks.start_timer_occurrence(occurrence, scope.user.id)
 
       conn = log_in_user(conn, scope.user)
 

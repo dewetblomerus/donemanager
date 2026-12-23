@@ -156,7 +156,7 @@ Old task history will be deleted from `task_occurrences`. `notification_deliveri
 
 `notification_deliveries` is current-state, not an append log: exactly one row per
 `(task_occurrence_id, user_id, notification_type)`, upserted on each send.
-`notification_type` is `"reminder"` today (`"completed"` reserved). `reminder_count`
+`notification_type` is `"reminder"`; activity notifications are not recorded. `reminder_count`
 and `last_sent_at` drive cadence and per-recipient quiet-hours gating; `last_status`
 records the most recent send outcome (`ok`/`error`). See [scheduling.md](scheduling.md)
 and [decisions.md](decisions.md).

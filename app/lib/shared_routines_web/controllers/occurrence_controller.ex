@@ -38,16 +38,17 @@ defmodule SharedRoutinesWeb.OccurrenceController do
   end
 
   def cancel_timer(conn, %{"id" => id}) do
-    occurrence = Tasks.get_occurrence!(conn.assigns.current_scope, id)
-    {:ok, _occurrence} = Tasks.cancel_timer_occurrence(occurrence)
+    scope = conn.assigns.current_scope
+    occurrence = Tasks.get_occurrence!(scope, id)
+    {:ok, _occurrence} = Tasks.cancel_timer_occurrence(occurrence, scope.user.id)
 
     conn
     |> put_flash(:info, "Timer cancelled.")
     |> redirect(to: ~p"/tasks/#{occurrence.task}")
   end
 
-  defp execute_occurrence(%{task: %{task_type: "timer"}} = occurrence, _user_id),
-    do: Tasks.start_timer_occurrence(occurrence)
+  defp execute_occurrence(%{task: %{task_type: "timer"}} = occurrence, user_id),
+    do: Tasks.start_timer_occurrence(occurrence, user_id)
 
   # A scheduled slot whose window has passed must not be completed on a late tap
   # (e.g. tapping yesterday's reminder), which would falsely read "done" and risk
