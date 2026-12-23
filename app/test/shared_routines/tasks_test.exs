@@ -142,6 +142,136 @@ defmodule SharedRoutines.TasksTest do
     end
   end
 
+  describe "update_task/4 rescheduling" do
+    # 2026-06-01 is a Monday; the fixture household is in UTC.
+    setup do
+      scope = owner_scope_fixture()
+      task = task_fixture(scope)
+      %{scope: scope, task: task, occurrence: put_slot(task, ~D[2026-06-01])}
+    end
+
+    defp put_slot(task, date, attrs \\ %{}) do
+      task
+      |> Tasks.current_occurrence()
+      |> TaskOccurrence.changeset(
+        Map.merge(
+          %{
+            due_at: DateTime.new!(date, ~T[08:00:00.000000]),
+            expires_at: DateTime.new!(date, ~T[11:00:00.000000])
+          },
+          attrs
+        )
+      )
+      |> Repo.update!()
+    end
+
+    defp edit(scope, task, attrs, now) do
+      {:ok, task} = Tasks.update_task(scope, task, attrs, now)
+      Tasks.current_occurrence(task)
+    end
+
+    test "moves the open occurrence to the new times", ctx do
+      updated =
+        edit(
+          ctx.scope,
+          ctx.task,
+          %{"due_time" => "09:00", "expiration_time" => "12:00"},
+          ~U[2026-06-01 07:00:00Z]
+        )
+
+      assert updated.id == ctx.occurrence.id
+      assert updated.due_at == ~U[2026-06-01 09:00:00.000000Z]
+      assert updated.expires_at == ~U[2026-06-01 12:00:00.000000Z]
+    end
+
+    test "keeps today's slot when the new time has passed but not expired", ctx do
+      updated = edit(ctx.scope, ctx.task, %{"due_time" => "08:30"}, ~U[2026-06-01 09:00:00Z])
+      assert updated.due_at == ~U[2026-06-01 08:30:00.000000Z]
+    end
+
+    test "moves to the next day when the new window has closed", ctx do
+      updated =
+        edit(
+          ctx.scope,
+          ctx.task,
+          %{"due_time" => "06:00", "expiration_time" => "07:00"},
+          ~U[2026-06-01 09:00:00Z]
+        )
+
+      assert updated.due_at == ~U[2026-06-02 06:00:00.000000Z]
+    end
+
+    test "honors new weekdays", ctx do
+      updated =
+        edit(ctx.scope, ctx.task, %{"cadence_weekdays" => ["we"]}, ~U[2026-06-01 07:00:00Z])
+
+      assert updated.due_at == ~U[2026-06-03 08:00:00.000000Z]
+    end
+
+    test "does not repeat a slot already completed that day", ctx do
+      put_slot(ctx.task, ~D[2026-06-01], %{completed_at: ~U[2026-06-01 08:05:00.000000Z]})
+
+      Repo.insert!(%TaskOccurrence{
+        task_id: ctx.task.id,
+        due_at: ~U[2026-06-02 08:00:00.000000Z],
+        expires_at: ~U[2026-06-02 11:00:00.000000Z],
+        inserted_at: DateTime.add(DateTime.utc_now(), 1, :second)
+      })
+
+      updated =
+        edit(
+          ctx.scope,
+          ctx.task,
+          %{"due_time" => "10:00", "expiration_time" => "12:00"},
+          ~U[2026-06-01 09:00:00Z]
+        )
+
+      assert updated.due_at == ~U[2026-06-02 10:00:00.000000Z]
+    end
+
+    test "leaves a completed occurrence alone", ctx do
+      done = put_slot(ctx.task, ~D[2026-06-01], %{completed_at: ~U[2026-06-01 08:05:00.000000Z]})
+
+      updated = edit(ctx.scope, ctx.task, %{"due_time" => "10:00"}, ~U[2026-06-01 09:00:00Z])
+
+      assert updated.due_at == done.due_at
+    end
+
+    test "restarts reminders only when the due time moves", ctx do
+      Repo.insert!(%SharedRoutines.Notifications.NotificationDelivery{
+        task_occurrence_id: ctx.occurrence.id,
+        user_id: ctx.scope.user.id,
+        notification_type: "reminder",
+        last_sent_at: ~U[2026-06-01 08:00:00.000000Z],
+        reminder_count: 1
+      })
+
+      now = ~U[2026-06-01 09:00:00Z]
+      deliveries = SharedRoutines.Notifications.NotificationDelivery
+
+      edit(ctx.scope, ctx.task, %{"expiration_time" => "12:00"}, now)
+      assert Repo.aggregate(deliveries, :count) == 1
+
+      edit(ctx.scope, Repo.reload!(ctx.task), %{"due_time" => "08:30"}, now)
+      assert Repo.aggregate(deliveries, :count) == 0
+    end
+
+    test "an interval edit counts from the last completion", %{scope: scope} do
+      task = task_fixture(scope, %{"task_type" => "interval", "interval_minutes" => 60})
+
+      Repo.insert!(%TaskOccurrence{
+        task_id: task.id,
+        due_at: ~U[2026-06-01 06:00:00.000000Z],
+        completed_at: ~U[2026-06-01 07:00:00.000000Z],
+        inserted_at: DateTime.add(DateTime.utc_now(), -1, :day)
+      })
+
+      updated = edit(scope, task, %{"interval_minutes" => 180}, ~U[2026-06-01 07:30:00Z])
+
+      assert updated.due_at == ~U[2026-06-01 10:00:00.000000Z]
+    end
+  end
+
   describe "complete_via_web/2" do
     test "completes attributed to the user, then reports duplicates" do
       scope = owner_scope_fixture()
