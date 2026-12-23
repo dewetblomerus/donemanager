@@ -26,6 +26,8 @@ config :shared_routines, SharedRoutines.Repo,
 config :shared_routines, Oban,
   repo: SharedRoutines.Repo,
   queues: [reconcile: 1],
+  # The every-minute cron job otherwise piles up forever.
+  pruner: [max_age: {7, :days}],
   plugins: [
     {Oban.Plugins.Cron, crontab: [{"* * * * *", SharedRoutines.Workers.TaskReconcileWorker}]}
   ]

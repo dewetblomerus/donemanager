@@ -42,7 +42,7 @@ architecture/   design docs
 
 See [architecture/README.md](architecture/README.md) for the high-level system diagram and current architecture notes.
 
-The architecture docs describe the current implemented schema and call out planned pieces, such as notification delivery and the Oban reconcile loop, separately.
+The architecture docs describe the current implemented schema and call out planned pieces separately.
 
 ## CI
 
