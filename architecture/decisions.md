@@ -94,7 +94,7 @@ Wall-clock time-of-day columns (`tasks.due_time`, `tasks.expiration_time`, `user
 
 ## Tag host domain
 
-`donemanager.com` is purchased. Tags now bake the web-app link `https://app.donemanager.com/links/{id}`, not a separate API subdomain — superseding the earlier `api.donemanager.com` decision, since there is no JSON API and the tag opens the browser app directly. Whatever host the tag carries is the permanent dependency: it must resolve and the apex must stay renewed for as long as any tag is in use. The route is a server-controlled redirect, so the app can move behind that host without rewriting tags.
+Tags carry `https://sharedroutines.com/links/{id}`. The host is a permanent dependency: it must resolve and stay renewed while any tag uses it. The route is a server-controlled redirect, so the app can move behind the host without rewriting tags. This replaces `donemanager.com`; tags are rewritten by hand, with no redirect.
 
 ## Scheduling: Oban cron + reconcile loop
 
