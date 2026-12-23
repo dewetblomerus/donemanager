@@ -94,7 +94,7 @@ Wall-clock time-of-day columns (`tasks.due_time`, `tasks.expiration_time`, `user
 
 ## Tag host domain
 
-Tags carry `https://sharedroutines.com/links/{id}`. The host is a permanent dependency: it must resolve and stay renewed while any tag uses it. The route is a server-controlled redirect, so the app can move behind the host without rewriting tags. This replaces `donemanager.com`; tags are rewritten by hand, with no redirect.
+Tags carry `https://sharedroutines.com/links/{id}`. The host is a permanent dependency: it must resolve and stay renewed while any tag uses it. The route is a server-controlled redirect, so the app can move behind the host without rewriting tags.
 
 ## Scheduling: Oban cron + reconcile loop
 
